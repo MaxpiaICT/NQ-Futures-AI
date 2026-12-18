@@ -55,6 +55,7 @@ async function askGemini(env) {
     generationConfig: { temperature: 0.3 },
   };
   let lastErr = '쓸 수 있는 Gemini 모델을 찾지 못했어요';
+  let lastStatus = 502;
   for (const model of list) {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
@@ -64,15 +65,22 @@ async function askGemini(env) {
     if (res.status === 404) continue;
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (res.status === 429) throw Object.assign(new Error('Gemini 무료 한도에 닿았어요. 잠시 뒤 다시 눌러 주세요'), { status: 429 });
-      if (res.status === 400 || res.status === 403) throw Object.assign(new Error('서버의 Gemini 키를 확인해 주세요'), { status: 502 });
-      lastErr = 'Gemini 응답을 받지 못했어요';
+      if (res.status === 429) {
+        lastErr = 'Gemini 무료 한도에 닿았어요. 잠시 뒤 다시 눌러 주세요';
+        lastStatus = 429;
+      } else if (res.status === 400 || res.status === 403) {
+        lastErr = '서버의 Gemini 키를 확인해 주세요';
+        lastStatus = 502;
+      } else {
+        lastErr = 'Gemini 응답을 받지 못했어요';
+        lastStatus = 502;
+      }
       continue;
     }
     const cand = (data.candidates || [])[0] || {};
     const text = ((cand.content && cand.content.parts) || []).map((p) => p.text || '').join('');
     let raw;
-    try { raw = parseJSON(text); } catch { lastErr = 'Gemini 응답 형식이 맞지 않아요'; continue; }
+    try { raw = parseJSON(text); } catch { lastErr = 'Gemini 응답 형식이 맞지 않아요'; lastStatus = 502; continue; }
     const chunks = (cand.groundingMetadata && cand.groundingMetadata.groundingChunks) || [];
     const sources = chunks
       .map((c) => c.web)
@@ -95,7 +103,7 @@ async function askGemini(env) {
       askedAt: nowKST(),
     };
   }
-  throw Object.assign(new Error(lastErr), { status: 502 });
+  throw Object.assign(new Error(lastErr), { status: lastStatus });
 }
 
 export async function onRequestGet({ request, env, waitUntil }) {
