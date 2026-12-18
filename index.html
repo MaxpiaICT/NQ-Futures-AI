@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미국장 AI 향방</title>
+<meta name="claude:search" content="나스닥 선물이 지금 상방인지 하방인지 AI 판단을 보여주는 모바일 웹 화면 목업입니다. 종목 버튼을 누르면 고정 질문이 전송되고, 전일 종가 기준선 위는 빨강, 아래는 파랑으로 그린 그래프와 상방/하방 확률 막대, 근거, 면책 문구가 나옵니다. 화이트와 블랙 테마를 바꿔 볼 수 있는 증권 앱 스타일 시안입니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<style>
+:root{color-scheme:light dark;--up:#e8333c;--dn:#2a6ef0;--flat:#8a8f98}
+.app{--bg:#ffffff;--card:#f4f5f7;--line:#e6e8eb;--ink:#111214;--sub:#6b7079;--base:#111214;--chip:#ffffff}
+.app.dark{--bg:#0c0d0f;--card:#17191c;--line:#26292e;--ink:#f3f4f6;--sub:#959aa3;--base:#f3f4f6;--chip:#1f2226;--up:#ff4d55;--dn:#4a8bff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#d9dbdf;font:16px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+:root[data-theme=dark] body{background:#000}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) body{background:#000}}
+.app{max-width:430px;margin:0 auto;min-height:100vh;background:var(--bg);color:var(--ink);padding:0 18px 40px;transition:background .25s,color .25s}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--dn);outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 10px;gap:12px}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em}
+h1 small{display:block;font-size:12px;font-weight:600;color:var(--sub);letter-spacing:0;margin-top:3px}
+.seg{display:flex;background:var(--card);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--sub);min-height:34px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tickers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 16px}
+.tk{border:1px solid var(--line);background:var(--chip);border-radius:14px;padding:10px 4px;min-height:58px;font-size:13px;font-weight:700;line-height:1.25}
+.tk span{display:block;font-size:11px;font-weight:500;color:var(--sub);margin-top:2px}
+.tk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tk.on span{color:inherit;opacity:.7}
+.tk.soon{opacity:.5;border-style:dashed}
+.price{padding:4px 0 0}
+.pname{font-size:14px;color:var(--sub);font-weight:600}
+.pnow{font-size:40px;font-weight:800;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pchg{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}.fl{color:var(--flat)}
+.chart{margin:12px -18px 0;position:relative}
+svg{display:block;width:100%;height:220px;overflow:visible}
+.ohlc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:13px;color:var(--sub);margin-top:8px;font-variant-numeric:tabular-nums}
+.ohlc b{display:block;color:var(--ink);font-size:15px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.ask{width:100%;border:0;border-radius:16px;background:var(--ink);color:var(--bg);padding:15px 16px;margin:18px 0 6px;min-height:56px;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px}
+.ask[disabled]{opacity:.6}
+.q{font-size:12.5px;color:var(--sub);text-align:center}
+.card{background:var(--card);border-radius:20px;padding:20px 18px;margin-top:18px}
+.lbl{font-size:13px;color:var(--sub);font-weight:600}
+.verdict{display:flex;align-items:center;gap:10px;font-size:34px;font-weight:800;line-height:1.1;margin:6px 0 2px;letter-spacing:-.02em}
+.verdict svg{width:30px;height:30px}
+.when{font-size:13px;color:var(--sub)}
+.bars{margin:18px 0 4px;display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.bar .t{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bar .f{height:100%;border-radius:7px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.why{margin:16px 0 0;font-size:15.5px;line-height:1.6}
+.factors{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+.fac{background:var(--card);border-radius:20px;padding:16px 18px}
+.fac h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:6px}
+.fac h3 i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.fac ul{margin:0;padding-left:18px;font-size:14.5px;line-height:1.55}
+.fac li+li{margin-top:4px}
+.hist{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;margin-top:10px}
+.hist div{flex:none;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12.5px;background:var(--chip);font-variant-numeric:tabular-nums}
+.hist b{display:block;font-size:13.5px}
+.ind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.ind div{border:1.5px dashed var(--line);border-radius:14px;padding:12px 10px;font-size:13px;font-weight:700;min-height:74px}
+.ind span{display:block;font-size:11.5px;font-weight:500;color:var(--sub);margin-top:4px}
+h2{font-size:17px;margin:28px 0 0}
+.disc{margin-top:26px;border-top:1px solid var(--line);padding-top:14px;font-size:13px;line-height:1.6;color:var(--sub)}
+.sample{font-size:12px;color:var(--sub);margin-top:10px}
+.spin{width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .7s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.pulse{animation:p 1.6s ease-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes p{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(3)}}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:5}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.result{transition:opacity .3s}.result.wait{opacity:.35}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <h1>미국장 AI 향방<small>US Futures AI Board</small></h1>
+    <div class="seg" role="group" aria-label="테마">
+      <button id="tw" aria-pressed="true">화이트</button>
+      <button id="tb" aria-pressed="false">블랙</button>
+    </div>
+  </header>
+
+  <div class="tickers" id="tickers">
+    <button class="tk on" data-k="nq">나스닥<span>선물</span></button>
+    <button class="tk" data-k="es">S&amp;P 500<span>선물</span></button>
+    <button class="tk" data-k="eur">유로/달러<span>환율</span></button>
+    <button class="tk soon" data-k="x">추가<span>준비 중</span></button>
+  </div>
+
+  <section class="price">
+    <div class="pname">나스닥 100 선물 · 기준 전일 종가</div>
+    <div class="pnow" id="pnow">—</div>
+    <div class="pchg" id="pchg">—</div>
+    <div class="chart"><svg id="svg" aria-label="오늘 가격 흐름"></svg></div>
+    <div class="legend"><span><i style="background:var(--base)"></i>기준(전일 종가)</span><span><i style="background:var(--up)"></i>기준 위</span><span><i style="background:var(--dn)"></i>기준 아래</span><span>● 내가 누른 시점</span></div>
+    <div class="ohlc" id="ohlc"></div>
+  </section>
+
+  <button class="ask" id="ask">지금 다시 묻기</button>
+  <div class="q">자동 질문: “지금 나스닥 선물, 상방이야 하방이야?”</div>
+
+  <div class="result" id="result">
+    <div class="card">
+      <div class="lbl">AI 결론</div>
+      <div class="verdict" id="verdict"></div>
+      <div class="when" id="when"></div>
+      <div class="bars">
+        <div class="bar"><span class="up">상방</span><div class="t"><div class="f" id="fu" style="background:var(--up);width:0"></div></div><span class="v up" id="vu"></span></div>
+        <div class="bar"><span class="dn">하방</span><div class="t"><div class="f" id="fd" style="background:var(--dn);width:0"></div></div><span class="v dn" id="vd"></span></div>
+      </div>
+      <p class="why" id="why"></p>
+    </div>
+    <div class="factors">
+      <div class="fac"><h3><i style="background:var(--dn)"></i>하방 요인</h3><ul id="fdn"></ul></div>
+      <div class="fac"><h3><i style="background:var(--up)"></i>상방 요인</h3><ul id="fup"></ul></div>
+    </div>
+  </div>
+
+  <h2>오늘 내가 누른 기록</h2>
+  <div class="hist" id="hist"></div>
+
+  <h2>보조 지표</h2>
+  <div class="ind">
+    <div>RSI<span>일봉 · 시세 연결 후 표시</span></div>
+    <div>MACD<span>시세 연결 후 표시</span></div>
+    <div>20봉 이평<span>시세 연결 후 표시</span></div>
+  </div>
+
+  <p class="disc">본 자료는 참고 자료일 뿐이며, 투자에 대한 최종 책임은 본인에게 있습니다. 투자 손실에 대해서는 책임지지 않으며, 참고용으로만 사용하시기 바랍니다.</p>
+  <p class="sample">화면 시안용 샘플 데이터입니다. 실제 시세와 AI 응답이 아닙니다.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const BASE=27670;
+// 시점별 샘플 (분 단위 KST)
+const snaps=[
+ {t:550,p:27413,why:"간밤 엔비디아·인텔 급등으로 나스닥이 +3.30% 올랐지만, 실적이 기대에 못 미친 종목이 시간외에서 급락했고 급등 뒤 차익실현 매물이 겹쳤습니다. 미국 정규장 전까지는 하락 요인이 더 강해 보여 하방이 유리합니다. 27,370 지지 여부와 체결강도, 거래량을 함께 확인하세요.",
+  dn:["실적 실망 종목의 시간외 급락","전일 급등에 따른 차익실현 매물","27,370 지지선까지 밀린 약세 흐름"],
+  up:["엔비디아 +11.75%, 인텔 +9.21% 등 반도체 강세 여운","27,370 부근 저가 매수세 유입 가능성"]},
+ {t:785,p:27300,why:"오전 지지선이던 27,370이 무너지며 매도세가 이어졌습니다. 아시아장에서 기술주 약세가 겹쳐 하락 폭이 커졌고, 반등 신호가 아직 보이지 않아 하방 우세가 더 강해졌습니다.",
+  dn:["27,370 지지선 이탈","아시아장 기술주 동반 약세","반등 거래량 부족"],
+  up:["단기 낙폭 과대로 기술적 반등 여지","미국 국채 금리 소폭 하락"]},
+ {t:990,p:27645,why:"유럽장 개장 후 저가 매수가 들어오며 기준선 바로 아래까지 회복했습니다. 상승과 하락 요인이 비슷하게 맞서 있어 어느 쪽도 뚜렷하지 않은 보합 구간입니다.",
+  dn:["기준선 27,670 위로 올라서지 못함","정규장 앞둔 관망 심리"],
+  up:["27,300에서 빠른 반등","유럽 증시 강세 출발"]},
+ {t:1360,p:27820,why:"미국 정규장이 열리자 반도체 매수가 다시 붙으며 기준선을 위로 돌파했습니다. 기준선 위에서 거래량이 늘고 있어 상방이 유리합니다. 다만 장중 차익실현이 다시 나올 수 있어 27,670 유지 여부를 보세요.",
+  dn:["장중 차익실현 매물 재출현 가능성","주간 고점 부근 저항"],
+  up:["정규장 개장 후 반도체 재매수","기준선 27,670 상향 돌파","돌파 구간 거래량 증가"]}
+];
+const anchors=[[420,27640],[500,27560],[550,27413],[630,27380],[700,27330],[785,27300],[840,27370],[910,27520],[990,27645],[1080,27700],[1230,27740],[1360,27820]];
+// 5분 간격 경로 만들기
+const path=[];
+for(let i=0;i<anchors.length-1;i++){const[a,pa]=anchors[i],[b,pb]=anchors[i+1];for(let t=a;t<b;t+=5){const k=(t-a)/(b-a);const n=Math.sin(t*.37)*9+Math.sin(t*.11)*7;path.push([t,pa+(pb-pa)*k+n*Math.sin(Math.PI*k)]);}}
+path.push(anchors[anchors.length-1]);
+
+const $=i=>document.getElementById(i);
+const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+let idx=0,done=[];
+
+function judge(p){const d=p-BASE,a=Math.abs(d);
+ if(a<50){const s=Math.round(50+d/10);return{k:'fl',name:'보합',u:s,d:100-s};}
+ const dom=Math.min(90,Math.round(50+a/10));
+ return d>0?{k:'up',name:'상방 우세',u:dom,d:100-dom}:{k:'dn',name:'하방 우세',u:100-dom,d:dom};}
+
+function arrow(k){const c=k==='up'?'var(--up)':k==='dn'?'var(--dn)':'var(--flat)';
+ if(k==='fl')return`<svg viewBox="0 0 24 24"><path d="M4 12h16" stroke="${c}" stroke-width="3" stroke-linecap="round"/></svg>`;
+ return`<svg viewBox="0 0 24 24"><path d="${k==='up'?'M12 4l7 9h-4v7H9v-7H5z':'M12 20l7-9h-4V4H9v7H5z'}" fill="${c}"/></svg>`;}
+
+function draw(){
+ const svg=$('svg'),W=svg.clientWidth||360,H=220,L=18,R=18,T=14,B=26;
+ const cur=snaps[idx].t,pts=path.filter(p=>p[0]<=cur);
+ const vals=pts.map(p=>p[1]).concat(BASE);let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.18+20;lo-=pad;hi+=pad;
+ const x0=420,x1=1440,X=t=>L+(t-x0)/(x1-x0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B),yb=Y(BASE);
+ const d=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+ const last=pts[pts.length-1],area=d+`L${X(last[0]).toFixed(1)} ${yb}L${X(pts[0][0]).toFixed(1)} ${yb}Z`;
+ const ticks=[480,720,960,1200,1440].map(t=>`<text x="${X(t)}" y="${H-6}" font-size="11" fill="var(--sub)" text-anchor="middle">${t===1440?'24시':t/60+'시'}</text>`).join('');
+ const marks=done.map((s,i)=>{const cx=X(s.t),cy=Y(s.p),c=s.p>=BASE?'var(--up)':'var(--dn)',isL=i===done.length-1;
+  return`${isL?`<circle cx="${cx}" cy="${cy}" r="6" fill="${c}" class="pulse"/>`:''}<circle cx="${cx}" cy="${cy}" r="${isL?6:4.5}" fill="${c}" stroke="var(--bg)" stroke-width="2"/><text x="${cx}" y="${s.p>=BASE?cy-12:cy+20}" font-size="11" font-weight="700" fill="var(--ink)" text-anchor="middle">${hm(s.t)}</text>`}).join('');
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ svg.innerHTML=`<defs><clipPath id="ca"><rect x="0" y="0" width="${W}" height="${yb}"/></clipPath><clipPath id="cb"><rect x="0" y="${yb}" width="${W}" height="${H}"/></clipPath></defs>
+ <path d="${area}" fill="var(--up)" opacity=".1" clip-path="url(#ca)"/><path d="${area}" fill="var(--dn)" opacity=".1" clip-path="url(#cb)"/>
+ <line x1="${L}" x2="${W-R}" y1="${yb}" y2="${yb}" stroke="var(--base)" stroke-width="1.5" stroke-dasharray="5 4"/>
+ <text x="${W-R}" y="${yb-6}" font-size="11" font-weight="700" fill="var(--base)" text-anchor="end">기준 ${fmt(BASE)}</text>
+ <path d="${d}" fill="none" stroke="var(--up)" stroke-width="2.2" stroke-linejoin="round" clip-path="url(#ca)"/>
+ <path d="${d}" fill="none" stroke="var(--dn)" stroke-width="2.2" stroke-linejoin="round" clip-path="url(#cb)"/>
+ ${marks}${ticks}`;
+ const ps=pts.map(p=>p[1]);
+ $('ohlc').innerHTML=[['시가',ps[0]],['고가',Math.max(...ps)],['저가',Math.min(...ps)]].map(([k,v])=>`<div>${k}<b>${fmt(v)}</b></div>`).join('');
+}
+
+function render(){
+ const s=snaps[idx],j=judge(s.p),d=s.p-BASE,cls=d>=0?'up':'dn';
+ $('pnow').textContent=fmt(s.p);$('pnow').className='pnow '+cls;
+ $('pchg').className='pchg '+cls;$('pchg').textContent=`${d>=0?'▲':'▼'} ${fmt(Math.abs(d))} (${d>=0?'+':''}${(d/BASE*100).toFixed(2)}%)`;
+ $('verdict').className='verdict '+j.k;$('verdict').innerHTML=arrow(j.k)+j.name;
+ $('when').textContent=`오늘 ${hm(s.t)} 기준 · ${idx+1}번째 확인`;
+ $('fu').style.width=j.u+'%';$('fd').style.width=j.d+'%';$('vu').textContent=j.u+'%';$('vd').textContent=j.d+'%';
+ $('why').textContent=s.why;
+ $('fdn').innerHTML=s.dn.map(x=>`<li>${x}</li>`).join('');$('fup').innerHTML=s.up.map(x=>`<li>${x}</li>`).join('');
+ $('hist').innerHTML=done.map(x=>{const q=judge(x.p);return`<div><b class="${q.k}">${q.name}</b>${hm(x.t)} · ${fmt(x.p)}</div>`}).join('');
+ $('ask').textContent=idx<snaps.length-1?'지금 다시 묻기':'처음부터 다시 보기';
+ draw();
+}
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800);}
+
+function ask(){
+ const b=$('ask');if(b.disabled)return;
+ if(idx>=snaps.length-1){idx=0;done=[snaps[0]];render();return;}
+ b.disabled=true;b.innerHTML='<span class="spin"></span>AI에게 묻는 중…';$('result').classList.add('wait');
+ setTimeout(()=>{idx++;done.push(snaps[idx]);b.disabled=false;$('result').classList.remove('wait');render();},1100);
+}
+
+$('ask').addEventListener('click',ask);
+$('tickers').addEventListener('click',e=>{const b=e.target.closest('.tk');if(!b)return;
+ if(b.dataset.k==='nq'){ask();return;}
+ toast(b.dataset.k==='x'?'종목 추가 자리예요':'이 종목은 다음 단계에서 연결돼요');});
+function theme(dark){$('app').classList.toggle('dark',dark);$('tw').setAttribute('aria-pressed',!dark);$('tb').setAttribute('aria-pressed',dark);draw();}
+$('tw').addEventListener('click',()=>theme(false));$('tb').addEventListener('click',()=>theme(true));
+new ResizeObserver(draw).observe($('svg'));
+done=[snaps[0]];render();
+}
+</script>
+</body>
+</html>
