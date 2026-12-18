@@ -11,6 +11,7 @@
 .app{--bg:#ffffff;--card:#f4f5f7;--line:#e6e8eb;--ink:#111214;--sub:#6b7079;--base:#111214;--chip:#ffffff}
 .app.dark{--bg:#0c0d0f;--card:#17191c;--line:#26292e;--ink:#f3f4f6;--sub:#959aa3;--base:#f3f4f6;--chip:#1f2226;--up:#ff4d55;--dn:#4a8bff}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:#d9dbdf;font:16px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
 :root[data-theme=dark] body{background:#000}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) body{background:#000}}
@@ -77,12 +78,6 @@ svg{display:block;width:100%;height:220px;overflow:visible}
 h2{font-size:17px;margin:28px 0 0}
 .disc{margin-top:26px;border-top:1px solid var(--line);padding-top:14px;font-size:13px;line-height:1.6;color:var(--sub)}
 .sample{font-size:12px;color:var(--sub);margin-top:10px}
-.gbox{margin-top:22px;border:1px solid var(--line);border-radius:16px;padding:14px}
-.gbox label{display:block;font-size:13px;font-weight:700}
-.grow{display:flex;gap:8px;margin-top:8px}
-.grow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit}
-.grow button{border:0;border-radius:12px;background:var(--ink);color:var(--bg);padding:0 14px;font-weight:700}
-.gstat{margin:8px 0 0;font-size:12px;color:var(--sub)}
 .spin{width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .7s linear infinite}
 @keyframes r{to{transform:rotate(360deg)}}
 .pulse{animation:p 1.6s ease-out infinite;transform-origin:center;transform-box:fill-box}
@@ -95,6 +90,8 @@ h2{font-size:17px;margin:28px 0 0}
 .listen{width:100%;margin-top:14px;border:1.5px solid rgba(255,255,255,.7);background:rgba(255,255,255,.14);color:#fff;border-radius:14px;min-height:50px;padding:10px 14px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;backdrop-filter:blur(4px)}
 .listen svg{width:20px;height:20px;flex:none}
 .listen[aria-pressed=true]{background:#fff;color:#111214;box-shadow:0 0 18px rgba(255,255,255,.7)}
+.src{margin:10px 0 0;font-size:12px;line-height:1.5;opacity:.9}
+.src a{color:inherit;text-decoration:underline;text-underline-offset:2px;margin-right:8px;word-break:break-all}
 /* ===== 화려한 스타일 (2026-12-18) ===== */
 .app{--hot:#ff2d55;--hot2:#ff8a3d;--cool:#2a6ef0;--cool2:#22d3ee;--vio:#8b5cf6;
  background:radial-gradient(120% 50% at 100% 0%,rgba(139,92,246,.14),transparent 60%),radial-gradient(90% 40% at 0% 8%,rgba(34,211,238,.12),transparent 60%),var(--bg)}
@@ -169,6 +166,7 @@ h2::before{content:"";width:5px;height:18px;border-radius:3px;background:linear-
     <div class="chart"><svg id="svg" aria-label="오늘 가격 흐름"></svg></div>
     <div class="legend"><span><i style="background:var(--base)"></i>기준(전일 종가)</span><span><i style="background:var(--up)"></i>기준 위</span><span><i style="background:var(--dn)"></i>기준 아래</span><span>● 내가 누른 시점</span></div>
     <div class="ohlc" id="ohlc"></div>
+    <p class="q" id="chartnote" hidden>실시간 차트와 시가·고가·저가는 시세 API를 연결하면 표시됩니다.</p>
   </section>
 
   <button class="ask" id="ask">지금 다시 묻기</button>
@@ -190,6 +188,7 @@ h2::before{content:"";width:5px;height:18px;border-radius:3px;background:linear-
         <div class="ts-scale"><span>50 매도 우위</span><span>100</span><span>매수 우위 150</span></div>
       </div>
       <p class="why" id="why"></p>
+      <div class="src" id="src"></div>
       <button type="button" class="listen" id="listen" aria-pressed="false"></button>
     </div>
     <div class="factors">
@@ -208,17 +207,8 @@ h2::before{content:"";width:5px;height:18px;border-radius:3px;background:linear-
     <div>20봉 이평<span>시세 연결 후 표시</span></div>
   </div>
 
-  <div class="gbox">
-    <label for="gkey">Gemini 테스트 키</label>
-    <div class="grow">
-      <input id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="AI Studio에서 발급한 키">
-      <button type="button" id="gsave">저장</button>
-    </div>
-    <p class="gstat" id="gstat">이 브라우저에만 저장됩니다. 저장소나 페이지 소스에는 남지 않습니다.</p>
-  </div>
-
   <p class="disc">본 자료는 참고 자료일 뿐이며, 투자에 대한 최종 책임은 본인에게 있습니다. 투자 손실에 대해서는 책임지지 않으며, 참고용으로만 사용하시기 바랍니다.</p>
-  <p class="sample" id="sample">가격과 차트는 테스트 숫자입니다. 키를 저장한 뒤 버튼을 누르면 결론과 근거만 Gemini가 만듭니다.</p>
+  <p class="sample" id="sample">처음 화면과 차트는 예시 숫자입니다. 지금 다시 묻기를 누르면 Gemini가 구글 검색으로 최신 시세와 뉴스를 찾아 결론을 만듭니다. 검색 기반이라 실시간 호가와 차이가 있을 수 있습니다.</p>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -250,7 +240,6 @@ const $=i=>document.getElementById(i);
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 let idx=0,done=[],ai=null;
-const GEMINI_MODELS=['gemini-3.5-flash-lite','gemini-2.5-flash-lite'];
 
 function judge(p){const d=p-BASE,a=Math.abs(d);
  if(a<50){const s=Math.round(50+d/10);return{k:'fl',name:'보합',u:s,d:100-s};}
@@ -269,7 +258,7 @@ function draw(){
  const d=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
  const last=pts[pts.length-1],area=d+`L${X(last[0]).toFixed(1)} ${yb}L${X(pts[0][0]).toFixed(1)} ${yb}Z`;
  const ticks=[480,720,960,1200,1440].map(t=>`<text x="${X(t)}" y="${H-6}" font-size="11" fill="var(--sub)" text-anchor="middle">${t===1440?'24시':t/60+'시'}</text>`).join('');
- const marks=done.map((s,i)=>{const cx=X(s.t),cy=Y(s.p),c=s.p>=BASE?'var(--up)':'var(--dn)',isL=i===done.length-1;
+ const sm=done.filter(x=>!x.live);const marks=sm.map((s,i)=>{const cx=X(s.t),cy=Y(s.p),c=s.p>=BASE?'var(--up)':'var(--dn)',isL=i===sm.length-1;
   return`${isL?`<circle cx="${cx}" cy="${cy}" r="6" fill="${c}" class="pulse"/>`:''}<circle cx="${cx}" cy="${cy}" r="${isL?6:4.5}" fill="${c}" stroke="var(--bg)" stroke-width="2"/><text x="${cx}" y="${s.p>=BASE?cy-12:cy+20}" font-size="11" font-weight="700" fill="var(--ink)" text-anchor="middle">${hm(s.t)}</text>`}).join('');
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
  svg.innerHTML=`<defs><clipPath id="ca"><rect x="0" y="0" width="${W}" height="${yb}"/></clipPath><clipPath id="cb"><rect x="0" y="${yb}" width="${W}" height="${H}"/></clipPath></defs>
@@ -284,39 +273,36 @@ function draw(){
 }
 
 function render(){
- const s=snaps[idx],base=judge(s.p),d=s.p-BASE,cls=d>=0?'up':'dn';
- const live=ai&&ai.t===s.t?ai:null;
+ const s=snaps[idx],base=judge(s.p);
+ const live=ai&&ai.live?ai:null;
+ const P=live&&live.price?live.price:s.p,B0=live&&live.prevClose?live.prevClose:BASE,d=P-B0,cls=d>=0?'up':'dn';
+ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const j=live?{k:live.k,name:live.name,u:live.u,d:live.d}:base;
- $('pnow').textContent=fmt(s.p);$('pnow').className='pnow '+cls;
- $('pchg').className='pchg '+cls;$('pchg').textContent=`${d>=0?'▲':'▼'} ${fmt(Math.abs(d))} (${d>=0?'+':''}${(d/BASE*100).toFixed(2)}%)`;
+ $('pnow').textContent=fmt(P);$('pnow').className='pnow '+cls;
+ $('pchg').className='pchg '+cls;$('pchg').textContent=`${d>=0?'▲':'▼'} ${fmt(Math.abs(d))} (${d>=0?'+':''}${(d/B0*100).toFixed(2)}%)`;
  $('verdict').className='verdict '+j.k;$('verdict').innerHTML=arrow(j.k)+j.name;
- $('when').textContent=live?`오늘 ${hm(s.t)} 기준 · Gemini 테스트`:`오늘 ${hm(s.t)} 기준 · ${idx+1}번째 확인`;
+ $('when').textContent=live?`${live.asOf||live.askedAt} 기준 · Gemini 실시간 검색`:`오늘 ${hm(s.t)} 기준 · ${idx+1}번째 확인`;
  $('fu').style.width=j.u+'%';$('fd').style.width=j.d+'%';$('vu').textContent=j.u+'%';$('vd').textContent=j.d+'%';
  $('why').textContent=live?live.why:s.why;
  if($('listen')&&$('listen').getAttribute('aria-pressed')==='true')stopSpeech();
  $('hero').dataset.k=j.k;const bp=j.k==='up'?['상방',j.u]:j.k==='dn'?['하방',j.d]:['상방',j.u];$('big').innerHTML=`<b>${bp[1]}%</b><span>${bp[0]} 확률</span>`;
- const tk=s.ts>=100?'up':'dn',tp=Math.max(0,Math.min(100,s.ts-50));
- $('tsv').className='ts-num '+tk;$('tsv').innerHTML=`${s.ts}%<small>${s.ts>=100?'매수 우위':'매도 우위'}</small>`;
- $('tsbar').style.background=`var(--${tk})`;$('tsbar').style.left=Math.min(50,tp)+'%';$('tsbar').style.width=Math.abs(tp-50)+'%';
+ const TS=live?live.ts:s.ts;
+ if(TS===null){$('tsv').className='ts-num';$('tsv').innerHTML='—<small>데이터 없음</small>';$('tsbar').style.width='0%';}
+ else{const tk=TS>=100?'up':'dn',tp=Math.max(0,Math.min(100,TS-50));
+ $('tsv').className='ts-num '+tk;$('tsv').innerHTML=`${Math.round(TS)}%<small>${TS>=100?'매수 우위':'매도 우위'}</small>`;
+ $('tsbar').style.background=`var(--${tk})`;$('tsbar').style.left=Math.min(50,tp)+'%';$('tsbar').style.width=Math.abs(tp-50)+'%';}
+ $('src').innerHTML=live&&live.sources.length?'출처: '+live.sources.filter(x=>/^https:\/\//.test(x.uri)).map(x=>`<a href="${esc(x.uri)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join(''):'';
  const downs=live?live.downs:s.dn,ups=live?live.ups:s.up;
- $('fdn').innerHTML=downs.map(x=>`<li>${x}</li>`).join('');$('fup').innerHTML=ups.map(x=>`<li>${x}</li>`).join('');
- $('hist').innerHTML=done.map(x=>{const q=judge(x.p);return`<div><b class="${q.k}">${q.name}</b>${hm(x.t)} · ${fmt(x.p)}</div>`}).join('');
- $('ask').textContent=(idx>=snaps.length-1&&live)?'처음부터 다시 보기':'지금 다시 묻기';
+ $('fdn').innerHTML=downs.map(x=>`<li>${esc(x)}</li>`).join('');$('fup').innerHTML=ups.map(x=>`<li>${esc(x)}</li>`).join('');
+ $('hist').innerHTML=done.map(x=>{const q=x.k?x:judge(x.p);return`<div><b class="${q.k}">${q.name}</b>${hm(x.t)}${x.p?' · '+fmt(x.p):''}</div>`}).join('');
+ $('ask').textContent='지금 다시 묻기';
  draw();
+ for(const el of [document.querySelector('.chart'),document.querySelector('.legend'),$('ohlc')])el.hidden=!!live;
+ $('chartnote').hidden=!live;
 }
 
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800);}
 
-function geminiKey(){return localStorage.getItem('nq_gemini_key')||'';}
-function keyStatus(){
- const on=!!geminiKey();
- $('gstat').textContent=on?'키가 이 브라우저에 저장되어 있습니다. 버튼을 누르면 Gemini가 결론을 만듭니다.':'이 브라우저에만 저장됩니다. 저장소나 페이지 소스에는 남지 않습니다.';
-}
-function saveKey(){
- const v=$('gkey').value.trim();
- if(!v){localStorage.removeItem('nq_gemini_key');$('gkey').value='';keyStatus();toast('테스트 키를 지웠습니다');return;}
- localStorage.setItem('nq_gemini_key',v);$('gkey').value='';keyStatus();toast('테스트 키를 저장했습니다');
-}
 function clampCall(raw){
  const names={ '상방 우세':'up','하방 우세':'dn','보합':'fl' };
  let k=names[raw.name];
@@ -329,74 +315,24 @@ function clampCall(raw){
  const clean=list=>Array.isArray(list)?list.map(x=>String(x).trim()).filter(Boolean).slice(0,3):[];
  return {k,name:k==='up'?'상방 우세':k==='dn'?'하방 우세':'보합',u,d,ups:clean(raw.ups),downs:clean(raw.downs),why:String(raw.why||'').trim()};
 }
-async function callGemini(s){
- const gap=s.p-BASE;
- const prompt=[
-  '질문은 이것 하나다. 지금 나스닥 선물, 상방이냐 하방이냐.',
-  '아래 숫자는 실시간 시세가 아니라 화면 테스트 숫자다. 이 숫자만 보고 판단하고, 없는 가격이나 뉴스를 만들지 마라.',
-  `현재가 ${Math.round(s.p)}포인트, 전일 종가 ${BASE}포인트, 차이 ${gap>=0?'+':''}${Math.round(gap)}포인트 (${(gap/BASE*100).toFixed(2)}%).`,
-  `체결강도 ${s.ts}%. 100 미만은 매도 우위, 100 이상은 매수 우위.`,
-  '상방과 하방 확률의 합은 100이고, 어느 쪽도 90을 넘기지 마라. 보합이면 둘 다 40에서 60 사이다.',
-  '하방 요인과 상방 요인은 각각 2개, 근거는 두세 문장으로 써라.'
- ].join('\n');
- const body={
-  contents:[{role:'user',parts:[{text:prompt}]}],
-  generationConfig:{
-   temperature:0.4,
-   responseMimeType:'application/json',
-   responseSchema:{
-    type:'OBJECT',
-    properties:{
-     name:{type:'STRING',enum:['상방 우세','하방 우세','보합']},
-     up:{type:'INTEGER'},down:{type:'INTEGER'},
-     ups:{type:'ARRAY',items:{type:'STRING'}},
-     downs:{type:'ARRAY',items:{type:'STRING'}},
-     why:{type:'STRING'}
-    },
-    required:['name','up','down','ups','downs','why']
-   }
-  }
- };
- const key=geminiKey();
- let last=null;
- for(const model of GEMINI_MODELS){
-  const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
-   method:'POST',
-   headers:{'Content-Type':'application/json','x-goog-api-key':key},
-   body:JSON.stringify(body)
-  });
-  if(res.status===404)continue;
-  const data=await res.json().catch(()=>({}));
-  if(!res.ok){
-   const message=data.error&&data.error.message||'';
-   const msg=res.status===429?'Gemini 무료 한도에 닿았습니다':res.status===403?'이 주소에서 키 사용이 막혀 있습니다':res.status===400&&/api key/i.test(message)?'키 형식이 맞지 않습니다':'Gemini 응답을 받지 못했습니다';
-   throw new Error(msg);
-  }
-  const text=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts||[]).map(p=>p.text||'').join('');
-  last=clampCall(JSON.parse(text));
-  if(!last.why||!last.ups.length||!last.downs.length)throw new Error('Gemini 응답 형식이 맞지 않습니다');
-  return last;
- }
- throw last?new Error('Gemini 응답 형식이 맞지 않습니다'):new Error('쓸 수 있는 Gemini 모델을 찾지 못했습니다');
-}
+const numOrNull=v=>{const n=Number(v);return v===null||v===undefined||v===''||!Number.isFinite(n)?null:n;};
+function kstMinutes(){const k=new Date(Date.now()+9*3600e3);return k.getUTCHours()*60+k.getUTCMinutes();}
 async function ask(){
  const b=$('ask');if(b.disabled)return;
- if(!geminiKey()){toast('아래 Gemini 테스트 키를 저장해 주세요');$('gkey').focus();return;}
- let target=idx;
- if(ai&&ai.t===snaps[idx].t){
-  if(idx>=snaps.length-1){idx=0;done=[snaps[0]];ai=null;render();return;}
-  target=idx+1;
- }
- b.disabled=true;b.innerHTML='<span class="spin"></span>Gemini에게 묻는 중…';$('result').classList.add('wait');
+ if(location.protocol==='file:'){toast('Cloudflare에 올린 주소에서 실시간으로 동작해요');return;}
+ b.disabled=true;b.innerHTML='<span class="spin"></span>Gemini가 지금 시장을 찾는 중…';$('result').classList.add('wait');
  try{
-  const answer=await callGemini(snaps[target]);
-  idx=target;
-  if(!done.some(x=>x.t===snaps[idx].t))done.push(snaps[idx]);
-  ai={t:snaps[idx].t,...answer};
-  b.disabled=false;$('result').classList.remove('wait');render();
+  const res=await fetch('/api/ask',{headers:{accept:'application/json'}});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.error||'AI 응답을 받지 못했어요');
+  const c=clampCall(data);
+  if(!c.why||!c.ups.length||!c.downs.length)throw new Error('Gemini 응답 형식이 맞지 않아요');
+  ai={live:true,...c,price:numOrNull(data.price),prevClose:numOrNull(data.prevClose),ts:numOrNull(data.ts),asOf:String(data.asOf||''),askedAt:String(data.askedAt||''),sources:Array.isArray(data.sources)?data.sources.slice(0,3):[]};
+  done.push({t:kstMinutes(),p:ai.price,k:ai.k,name:ai.name,live:true});
  }catch(err){
+  toast(err.message||'AI 응답을 받지 못했어요');
+ }finally{
   b.disabled=false;$('result').classList.remove('wait');render();
-  toast(err.message||'Gemini 응답을 받지 못했습니다');
  }
 }
 
@@ -405,8 +341,8 @@ function listenMarkup(playing){
  const icon=playing?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg>'
   :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
  return icon+(playing?'멈추기':'음성으로 듣기');}
-function spokenText(){const s=snaps[idx],live=ai&&ai.t===s.t?ai:null,j=live||judge(s.p);
- return `나스닥 선물. ${j.name}. 상방 ${j.u}퍼센트, 하방 ${j.d}퍼센트. 체결강도 ${s.ts}퍼센트, ${s.ts>=100?'매수 우위':'매도 우위'}. ${live?live.why:s.why}`;}
+function spokenText(){const s=snaps[idx],live=ai&&ai.live?ai:null,j=live||judge(s.p),TS=live?live.ts:s.ts;
+ return `나스닥 선물. ${j.name}. 상방 ${j.u}퍼센트, 하방 ${j.d}퍼센트. ${TS===null?'':`체결강도 ${Math.round(TS)}퍼센트, ${TS>=100?'매수 우위':'매도 우위'}. `}${live?live.why:s.why}`;}
 let speakToken=0;
 function stopSpeech(){speakToken++;if(window.speechSynthesis)speechSynthesis.cancel();const b=$('listen');b.setAttribute('aria-pressed','false');b.innerHTML=listenMarkup(false);}
 function speak(){
@@ -421,9 +357,6 @@ $('listen').innerHTML=listenMarkup(false);
 $('listen').addEventListener('click',speak);
 if(window.speechSynthesis)speechSynthesis.getVoices();
 $('ask').addEventListener('click',ask);
-$('gsave').addEventListener('click',saveKey);
-$('gkey').addEventListener('keydown',e=>{if(e.key==='Enter')saveKey();});
-keyStatus();
 $('tickers').addEventListener('click',e=>{const b=e.target.closest('.tk');if(!b)return;
  if(b.dataset.k==='nq'){ask();return;}
  toast(b.dataset.k==='x'?'종목 추가 자리예요':'이 종목은 다음 단계에서 연결돼요');});
